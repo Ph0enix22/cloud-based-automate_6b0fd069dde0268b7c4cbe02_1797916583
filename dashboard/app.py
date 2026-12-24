@@ -66,8 +66,21 @@ def load_data():
     try:
         return run_athena(QUERY), "Amazon Athena"
     except Exception as err:  # fall back so the dashboard still works
-        st.warning(f"Athena unavailable ({err}); reading results directly from S3.")
+        st.warning(f"Athena unavailable ({err}); trying S3.")
+    try:
         return read_s3_results(), "Amazon S3"
+    except Exception:
+        return read_demo_snapshot(), "Demo snapshot (no AWS credentials on this host)"
+
+
+def read_demo_snapshot():
+    folder = os.path.join(os.path.dirname(__file__), "demo_data")
+    records = []
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".json"):
+            with open(os.path.join(folder, name)) as f:
+                records.append(json.load(f))
+    return pd.DataFrame(records)
 
 
 st.title("🛡️ Automated Image Moderation Dashboard")
